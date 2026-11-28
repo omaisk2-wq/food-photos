@@ -1,0 +1,26 @@
+name: Save images from a run
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: {description: 'Run number ID from the run page URL (leave empty for latest)', default: ''}
+permissions: {contents: write, actions: read}
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: rid
+        run: |
+          if [ -n "${{ inputs.run_id }}" ]; then echo "id=${{ inputs.run_id }}" >> $GITHUB_OUTPUT; else
+          echo "id=$(gh run list -w images.yml -s success -L 1 --json databaseId -q '.[0].databaseId')" >> $GITHUB_OUTPUT; fi
+        env: {GH_TOKEN: '${{ github.token }}'}
+      - uses: actions/download-artifact@v4
+        with: {path: art, merge-multiple: true, run-id: '${{ steps.rid.outputs.id }}', github-token: '${{ github.token }}'}
+      - run: |
+          ls -R art | head -50
+          cp -r art/* . 2>/dev/null || true
+          python3 scripts/gallery.py
+          git config user.name "photo-bot"; git config user.email "photo-bot@users.noreply.github.com"
+          for d in test-A test-B images; do [ -d "$d" ] && git add -A "$d"; done
+          git commit -m "Add generated images" || echo nothing
+          git push
