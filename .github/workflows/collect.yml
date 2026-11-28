@@ -21,6 +21,6 @@ jobs:
           cp -r art/* . 2>/dev/null || true
           python3 scripts/gallery.py
           git config user.name "photo-bot"; git config user.email "photo-bot@users.noreply.github.com"
-          for d in test-A test-B images; do [ -d "$d" ] && git add -A "$d"; done
+          for d in test-A test-B test2-A images; do [ -d "$d" ] && git add -A "$d"; done
           git commit -m "Add generated images" || echo nothing
           git push
