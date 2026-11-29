@@ -4,7 +4,7 @@ from PIL import Image
 model=os.environ.get('MODEL','A'); mode=os.environ.get('MODE','test')
 shard=int(os.environ.get('SHARD','0')); shards=int(os.environ.get('SHARDS','1'))
 P={o['id']:o for o in json.load(open('prompts.json'))}
-ids=json.load(open('test_ids.json')) if mode=='test' else sorted(P)
+ids=json.load(open('test_ids.json')) if mode=='test' else [i for i in sorted(P) if not os.path.exists('images/'+P[i]['file'])]
 ids=ids[shard::shards]
 out=f"out/{'test2-'+model if mode=='test' else 'images'}"; os.makedirs(out,exist_ok=True)
 NEG=("wine, wine glass, champagne, champagne flute, liquor bottle, alcohol, beer, cocktail glass, cigarette, pork, bacon, ham, text, words, letters, watermark, logo, people, hands, fingers, cartoon, illustration, painting, drawing, 3d render, "
