@@ -3,10 +3,11 @@ import json,os,sys,time,torch
 from PIL import Image
 model=os.environ.get('MODEL','A'); mode=os.environ.get('MODE','test')
 shard=int(os.environ.get('SHARD','0')); shards=int(os.environ.get('SHARDS','1'))
-P={o['id']:o for o in json.load(open('prompts.json'))}
-ids=json.load(open('test_ids.json')) if mode=='test' else [i for i in sorted(P) if not os.path.exists('images/'+P[i]['file'])]
+PF=os.environ.get('PROMPTS','prompts.json'); OUTD=os.environ.get('OUTDIR','images')
+P={o['id']:o for o in json.load(open(PF))}
+ids=json.load(open(os.environ.get('TESTIDS','test_ids.json'))) if mode=='test' else [i for i in sorted(P) if not os.path.exists(OUTD+'/'+P[i]['file'])]
 ids=ids[shard::shards]
-out=f"out/{'test2-'+model if mode=='test' else 'images'}"; os.makedirs(out,exist_ok=True)
+out=f"out/{os.environ.get('TESTDIR','test2-'+model) if mode=='test' else OUTD}"; os.makedirs(out,exist_ok=True)
 NEG=("wine, wine glass, champagne, champagne flute, liquor bottle, alcohol, beer, cocktail glass, cigarette, pork, bacon, ham, text, words, letters, watermark, logo, people, hands, fingers, cartoon, illustration, painting, drawing, 3d render, "
      "blurry, deformed, ugly, low quality, plastic, oversaturated, cutlery in food, duplicate plates")
 torch.set_num_threads(os.cpu_count())
