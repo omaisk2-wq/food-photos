@@ -30,7 +30,8 @@ for n,i in enumerate(ids):
   t=time.time()
   try:
     img=photo(B[i]['slug']); img.thumbnail((640,640))
-    msgs=[{'role':'user','content':[{'type':'image'},{'type':'text','text':ASK}]}]
+    hint=f"This dish is {B[i]['name']}"+(f", made with {B[i]['main']}" if B[i]['main'] else '')+". Use the right food words for what you see (for example boiled eggs, koftas, kababs, roti). "
+    msgs=[{'role':'user','content':[{'type':'image'},{'type':'text','text':hint+ASK}]}]
     text=proc.apply_chat_template(msgs,tokenize=False,add_generation_prompt=True)
     inp=proc(text=[text],images=[img],return_tensors='pt')
     with torch.no_grad(): o=model.generate(**inp,max_new_tokens=80,do_sample=False)
