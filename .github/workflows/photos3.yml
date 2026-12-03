@@ -1,0 +1,46 @@
+name: Final photos from my prompts
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {description: 'test (20 dishes) or full', default: 'test'}
+permissions: {contents: write}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {gen: '${{ steps.m.outputs.gen }}'}
+    steps:
+      - id: m
+        run: |
+          if [ "${{ inputs.mode }}" = "test" ]; then G=4; else G=60; fi
+          echo "gen=$(python3 -c "import json;print(json.dumps({'include':[{'shard':s,'shards':$G} for s in range($G)]}))")" >> $GITHUB_OUTPUT
+  gen:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, max-parallel: 20, matrix: '${{ fromJson(needs.plan.outputs.gen) }}'}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers==0.31.0 transformers==4.46.3 accelerate safetensors pillow
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: 'hf-A-v1'}
+      - run: python scripts/gen.py
+        env: {MODEL: A, MODE: '${{ inputs.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: '${{ matrix.shards }}', PROMPTS: prompts3.json, OUTDIR: images2, TESTIDS: test4_ids.json, TESTDIR: test4}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'img3-${{ matrix.shard }}', path: out/, if-no-files-found: ignore}
+  save:
+    needs: gen
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: {path: art, pattern: 'img3-*', merge-multiple: true}
+      - run: |
+          cp -r art/* . 2>/dev/null || true
+          git config user.name "photo-bot"; git config user.email "photo-bot@users.noreply.github.com"
+          for d in test4 images2; do [ -d "$d" ] && git add -A "$d"; done
+          git commit -m "New photos (${{ inputs.mode }})" || echo nothing
+          git pull --rebase -q || true; git push
