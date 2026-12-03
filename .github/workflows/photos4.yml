@@ -25,7 +25,7 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers==0.31.0 transformers==4.46.3 accelerate safetensors pillow numpy
       - uses: actions/cache@v4
         with: {path: ~/.cache/huggingface, key: 'hf-A-clip-v1'}
-      - run: python scripts/gen.py
+      - run: python gen.py (delete only scripts/)
         env: {MODEL: A, MODE: '${{ inputs.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: '${{ matrix.shards }}', SEEDS: '4', SCORE: '1', PROMPTS: prompts4.json, OUTDIR: images_final, TESTIDS: test4_ids.json, TESTDIR: test5}
       - uses: actions/upload-artifact@v4
         if: always()
