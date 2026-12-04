@@ -10,7 +10,7 @@ SEEDS=int(os.environ.get('SEEDS','1'))
 nm=lambda i,k: P[i]['file'] if SEEDS==1 else P[i]['file'].replace('.webp',f'_{k}.webp')
 jobs=[(i,k) for i in ids for k in range(SEEDS)][shard::shards]
 out=f"out/{os.environ.get('TESTDIR','test2-'+model) if mode=='test' else OUTD}"; os.makedirs(out,exist_ok=True)
-NEG=("wine, wine glass, champagne, champagne flute, liquor bottle, alcohol, beer, cocktail glass, cigarette, pork, bacon, ham, text, words, letters, watermark, logo, people, hands, fingers, cartoon, illustration, painting, drawing, 3d render, "
+NEG=("many small bowls of spices, scattered spices, cluttered table, extra side dishes, wine, wine glass, champagne, champagne flute, liquor bottle, alcohol, beer, cocktail glass, cigarette, pork, bacon, ham, text, words, letters, watermark, logo, people, hands, fingers, cartoon, illustration, painting, drawing, 3d render, "
      "blurry, deformed, ugly, low quality, plastic, oversaturated, cutlery in food, duplicate plates")
 torch.set_num_threads(os.cpu_count())
 if model=='A':
