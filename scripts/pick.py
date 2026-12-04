@@ -6,6 +6,8 @@ P={o['id']:o for o in json.load(open(os.environ.get('PROMPTS','prompts4.json')))
 sc={}
 for f in glob.glob(f'{src}/**/scores_*.json',recursive=True): sc.update(json.load(open(f)))
 files={os.path.basename(f):f for f in glob.glob(f'{src}/**/*.webp',recursive=True)}
+for n in files:   # photos with no score still get used (score 0)
+  if '_' in n: sc.setdefault(n,0.0)
 best={}
 for n,v in sc.items():
   i=int(n.split('_')[0][1:])
@@ -47,4 +49,5 @@ for q in range(0,len(low),6):
       if n in files:
         s.paste(cell(Image.open(files[n]).convert('RGB')),(w*(k+1),y)); d.text((w*(k+1)+3,y+h+2),f"v{k} {sc.get(n,0):.3f}"+(' PICK' if n==best[i][0] else ''),fill='red' if n==best[i][0] else 'black',font=F)
   s.save(f"{rev}/low_{q//6:03d}.jpg",quality=78)
+for f in glob.glob(f'{src}/**/err_*.txt',recursive=True): shutil.copy(f,f"{rev}/{os.path.basename(f)}")
 print('picked',len(best))
