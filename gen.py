@@ -25,17 +25,23 @@ else:
   pipe.scheduler=DPMSolverMultistepScheduler.from_config(pipe.scheduler.config,use_karras_sigmas=True)
   kw=dict(num_inference_steps=22,guidance_scale=5,width=768,height=576)
 pipe.set_progress_bar_config(disable=True)
+import traceback
+def logerr(tag):
+  os.makedirs(out,exist_ok=True); open(f"{out}/err_{shard:03d}.txt",'a').write(tag+'\n'+traceback.format_exc()+'\n')
 for n,(i,k) in enumerate(jobs):
   f=f"{out}/{nm(i,k)}"
   if os.path.exists(f) or os.path.exists(f"{OUTD}/{P[i]['file']}"): continue
   t=time.time()
-  img=pipe(prompt=P[i]['prompt'],negative_prompt=NEG,generator=torch.Generator().manual_seed(1000+i+7919*k),**kw).images[0]
-  img.save(f,'WEBP',quality=82,method=6)
+  try:
+    img=pipe(prompt=P[i]['prompt'],negative_prompt=NEG,generator=torch.Generator().manual_seed(1000+i+7919*k),**kw).images[0]
+    img.save(f,'WEBP',quality=82,method=6)
+  except Exception: logerr(f'gen {i} {k}'); continue
   print(f"{n+1}/{len(jobs)} {P[i]['name']} {time.time()-t:.0f}s",flush=True)
 
 # Score every photo: how close it looks to the real dish photos (used only to compare).
-if os.environ.get('SCORE')=='1':
+def score_all():
   import gc,glob,numpy as np
+  global pipe
   del pipe; gc.collect()
   from transformers import CLIPModel, CLIPProcessor
   M='openai/clip-vit-large-patch14'; cm=CLIPModel.from_pretrained(M).eval(); pr=CLIPProcessor.from_pretrained(M)
@@ -53,3 +59,6 @@ if os.environ.get('SCORE')=='1':
         t=cm.get_text_features(**pr(text=[P[i]['prompt']],return_tensors='pt',padding=True,truncation=True)); t=t/t.norm(dim=-1,keepdim=True); v=float(e@t.T)+0.5
     sc[nm(i,k)]=round(v,4)
   json.dump(sc,open(f"{out}/scores_{shard:03d}.json",'w'))
+if os.environ.get('SCORE')=='1':
+  try: score_all()
+  except Exception: logerr('score')
