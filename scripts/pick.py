@@ -13,9 +13,13 @@ for n,v in sc.items():
   i=int(n.split('_')[0][1:])
   if n in files and (i not in best or v>best[i][1]): best[i]=(n,v)
 os.makedirs(dst,exist_ok=True); os.makedirs(rev,exist_ok=True)
-for i,(n,v) in best.items(): shutil.copy(files[n],f"{dst}/{P[i]['file']}")
 old={}
 if os.path.exists(f'{rev}/picks.json'): old=json.load(open(f'{rev}/picks.json'))
+if os.environ.get('KEEPOLD')=='1':   # redo: keep the old photo when it was closer than all new versions
+  for i in list(best):
+    o=old.get(str(i))
+    if o and o[1]>best[i][1]: print('kept old',i,o[1],'>',best[i][1]); best.pop(i)
+for i,(n,v) in best.items(): shutil.copy(files[n],f"{dst}/{P[i]['file']}")
 old.update({str(i):[n,v] for i,(n,v) in best.items()}); json.dump(old,open(f'{rev}/picks.json','w'),indent=0)
 B=sorted([b for b in json.load(open('base.json')) if b['slug']],key=lambda b:b['id']); per=-(-len(B)//10); pos={}
 for s in range(10):
