@@ -20,6 +20,10 @@ if os.environ.get('KEEPOLD')=='1':   # redo: keep the old photo when it was clos
     o=old.get(str(i))
     if o and o[1]>best[i][1]: print('kept old',i,o[1],'>',best[i][1]); best.pop(i)
 for i,(n,v) in best.items(): shutil.copy(files[n],f"{dst}/{P[i]['file']}")
+if os.environ.get('ALLDIR'):   # keep every version so a person can choose a different one
+  os.makedirs(os.environ['ALLDIR'],exist_ok=True)
+  for n,f in files.items():
+    if '_' in n: shutil.copy(f,f"{os.environ['ALLDIR']}/{n}")
 old.update({str(i):[n,v] for i,(n,v) in best.items()}); json.dump(old,open(f'{rev}/picks.json','w'),indent=0)
 B=sorted([b for b in json.load(open('base.json')) if b['slug']],key=lambda b:b['id']); per=-(-len(B)//10); pos={}
 for s in range(10):
@@ -45,10 +49,10 @@ for q in range(0,len(ids),20):
 # sheet B: all 4 versions for the dishes that scored lowest (all in test)
 low=sorted(ids,key=lambda i:best[i][1])[: (len(ids) if mode=='test' else 400)]
 for q in range(0,len(low),6):
-  g=low[q:q+6]; s=Image.new('RGB',(w*5,(h+20)*len(g)),'white'); d=ImageDraw.Draw(s)
+  g=low[q:q+6]; SN=int(os.environ.get('SEEDS','4')); s=Image.new('RGB',(w*(SN+1),(h+20)*len(g)),'white'); d=ImageDraw.Draw(s)
   for m,i in enumerate(g):
     y=m*(h+20); s.paste(cell(ref(i)),(0,y)); d.text((3,y+h+2),f"{i} {P[i]['name']}"[:34],fill='black',font=F)
-    for k in range(4):
+    for k in range(SN):
       n=f"r{i}_{k}.webp"
       if n in files:
         s.paste(cell(Image.open(files[n]).convert('RGB')),(w*(k+1),y)); d.text((w*(k+1)+3,y+h+2),f"v{k} {sc.get(n,0):.3f}"+(' PICK' if n==best[i][0] else ''),fill='red' if n==best[i][0] else 'black',font=F)

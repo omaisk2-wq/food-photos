@@ -37,7 +37,7 @@ for n,(i,k) in enumerate(jobs):
   if os.path.exists(f) or (mode=='full' and os.path.exists(f"{OUTD}/{P[i]['file']}")): continue
   t=time.time()
   try:
-    img=pipe(prompt=P[i]['prompt'],negative_prompt=NEG,generator=torch.Generator().manual_seed(1000+i+7919*k+int(os.environ.get('SEEDOFF','0'))),**kw).images[0]
+    img=pipe(prompt=P[i]['prompt'],negative_prompt=NEG+(', '+P[i]['neg'] if P[i].get('neg') else ''),generator=torch.Generator().manual_seed(1000+i+7919*k+int(os.environ.get('SEEDOFF','0'))),**kw).images[0]
     img.save(f,'WEBP',quality=82,method=6)
   except Exception: logerr(f'gen {i} {k}'); continue
   print(f"{n+1}/{len(jobs)} {P[i]['name']} {time.time()-t:.0f}s",flush=True)
