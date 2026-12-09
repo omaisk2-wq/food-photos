@@ -1,0 +1,51 @@
+name: Photos 7 round 3 fixes
+on:
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {gen: '${{ steps.m.outputs.gen }}'}
+    steps:
+      - uses: actions/checkout@v5
+      - id: m
+        run: |
+          G=$(python3 -c "import json,math;print(math.ceil(len(json.load(open('redo_ids3.json')))*8/36))")
+          echo "gen=$(python3 -c "import json;print(json.dumps({'include':[{'shard':s,'shards':$G} for s in range($G)]}))")" >> $GITHUB_OUTPUT
+  gen:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, max-parallel: 20, matrix: '${{ fromJson(needs.plan.outputs.gen) }}'}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q diffusers==0.31.0 transformers==4.46.3 accelerate safetensors pillow numpy
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: 'hf-A-clip-v1'}
+      - run: python gen.py
+        env: {MODEL: A, MODE: redo, SHARD: '${{ matrix.shard }}', SHARDS: '${{ matrix.shards }}', SEEDS: '8', SCORE: '1', PROMPTS: prompts7.json, OUTDIR: images_final, REDOIDS: redo_ids3.json, BUDGET: '290', SEEDOFF: '130000'}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'img7-${{ matrix.shard }}', path: out/, if-no-files-found: ignore}
+  save:
+    needs: gen
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q pillow
+      - uses: actions/download-artifact@v4
+        with: {path: art, pattern: 'img7-*', merge-multiple: true}
+      - run: |
+          python scripts/choose.py choose_r2.json r2_all
+          cp review/picks.json review_r3_picks_before.json
+          mkdir -p review_r3 && cp review/picks.json review_r3/picks.json
+          SRC=art DST=images_final REV=review_r3 MODE=redo SEEDS=8 ALLDIR=r3_all PROMPTS=prompts7.json python scripts/pick.py
+          cp review_r3/picks.json review/picks.json
+          git config user.name "photo-bot"; git config user.email "photo-bot@users.noreply.github.com"
+          git add -A images_final review review_r3 review_r3_picks_before.json r3_all; git commit -m "Round 3 photo fixes" || echo nothing
+          for t in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
