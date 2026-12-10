@@ -28,6 +28,10 @@ else:
   pipe.scheduler=DPMSolverMultistepScheduler.from_config(pipe.scheduler.config,use_karras_sigmas=True)
   kw=dict(num_inference_steps=22,guidance_scale=5,width=768,height=576)
 pipe.set_progress_bar_config(disable=True)
+I2I=None
+if model=='A' and any(P[i].get('init') for i in ids):   # start from a good existing photo and change only what is needed
+  from diffusers import StableDiffusionXLImg2ImgPipeline
+  I2I=StableDiffusionXLImg2ImgPipeline(**pipe.components); I2I.set_progress_bar_config(disable=True)
 import traceback
 def logerr(tag):
   os.makedirs(out,exist_ok=True); open(f"{out}/err_{shard:03d}.txt",'a').write(tag+'\n'+traceback.format_exc()+'\n')
@@ -37,7 +41,12 @@ for n,(i,k) in enumerate(jobs):
   if os.path.exists(f) or (mode=='full' and os.path.exists(f"{OUTD}/{P[i]['file']}")): continue
   t=time.time()
   try:
-    img=pipe(prompt=P[i]['prompt'],negative_prompt=NEG+(', '+P[i]['neg'] if P[i].get('neg') else ''),generator=torch.Generator().manual_seed(1000+i+7919*k+int(os.environ.get('SEEDOFF','0'))),**kw).images[0]
+    a=dict(prompt=P[i]['prompt'],negative_prompt=NEG+(', '+P[i]['neg'] if P[i].get('neg') else ''),generator=torch.Generator().manual_seed(1000+i+7919*k+int(os.environ.get('SEEDOFF','0'))))
+    if P[i].get('init') and I2I is not None:
+      st=P[i]['strength'][k%len(P[i]['strength'])]
+      src=Image.open(OUTD+'/'+P[i]['init']).convert('RGB').resize((kw['width'],kw['height']))
+      img=I2I(image=src,strength=st,num_inference_steps=12,guidance_scale=kw['guidance_scale'],**a).images[0]
+    else: img=pipe(**a,**kw).images[0]
     img.save(f,'WEBP',quality=82,method=6)
   except Exception: logerr(f'gen {i} {k}'); continue
   print(f"{n+1}/{len(jobs)} {P[i]['name']} {time.time()-t:.0f}s",flush=True)
